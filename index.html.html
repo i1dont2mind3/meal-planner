@@ -1,0 +1,1353 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Meal Planner — Organizador de Almuerzos</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    * { font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif; }
+    body { background-color: #f8fafc; color: #0f172a; }
+    .tab-btn.active { background-color: #0f172a; color: #ffffff; }
+    .chip-selected { background-color: #10b981; color: #ffffff; border-color: #10b981; }
+    .toast-enter { animation: slideUp 0.25s ease-out; }
+    @keyframes slideUp {
+      from { transform: translateY(16px); opacity: 0; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+  <!-- Header -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-30">
+    <div class="max-w-6xl mx-auto px-4 py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-xl bg-emerald-600 text-white flex items-center justify-center shadow-sm">
+          <i data-lucide="utensils" class="w-5 h-5"></i>
+        </div>
+        <div>
+          <h1 class="text-lg font-extrabold tracking-tight leading-none text-slate-900">Meal Planner</h1>
+          <p class="text-xs text-slate-500 mt-0.5">Organizador inteligente de almuerzos</p>
+        </div>
+      </div>
+
+      <nav class="flex items-center gap-1 overflow-x-auto pb-0.5 sm:pb-0" aria-label="Navegación principal">
+        <button data-tab="planner" class="tab-btn active px-3 py-2 rounded-lg text-xs sm:text-sm font-medium text-slate-600 hover:bg-slate-100 transition whitespace-nowrap flex items-center gap-1.5">
+          <i data-lucide="calendar-days" class="w-4 h-4"></i>
+          <span>Planificar</span>
+        </button>
+        <button data-tab="today" class="tab-btn px-3 py-2 rounded-lg text-xs sm:text-sm font-medium text-slate-600 hover:bg-slate-100 transition whitespace-nowrap flex items-center gap-1.5">
+          <i data-lucide="sun" class="w-4 h-4"></i>
+          <span>¿Qué toca hoy?</span>
+        </button>
+        <button data-tab="recipes" class="tab-btn px-3 py-2 rounded-lg text-xs sm:text-sm font-medium text-slate-600 hover:bg-slate-100 transition whitespace-nowrap flex items-center gap-1.5">
+          <i data-lucide="book-open" class="w-4 h-4"></i>
+          <span>Recetario</span>
+          <span id="nav-recipe-count" class="ml-0.5 text-[11px] bg-slate-200 text-slate-700 px-1.5 py-0.5 rounded-full font-semibold">0</span>
+        </button>
+        <button data-tab="add" class="tab-btn px-3 py-2 rounded-lg text-xs sm:text-sm font-medium text-slate-600 hover:bg-slate-100 transition whitespace-nowrap flex items-center gap-1.5">
+          <i data-lucide="plus-circle" class="w-4 h-4"></i>
+          <span>Añadir receta</span>
+        </button>
+        <button data-tab="history" class="tab-btn px-3 py-2 rounded-lg text-xs sm:text-sm font-medium text-slate-600 hover:bg-slate-100 transition whitespace-nowrap flex items-center gap-1.5">
+          <i data-lucide="history" class="w-4 h-4"></i>
+          <span>Historial</span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="flex-1 max-w-6xl w-full mx-auto px-4 py-6">
+    <!-- SECTION A: PLANIFICAR MI SEMANA + CUESTIONARIO INTELIGENTE -->
+    <section id="view-planner" class="space-y-6">
+      <!-- Top Grid: Plate visual + Smart Quiz -->
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+        <!-- Plate Visual 50/30/20 -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm flex flex-col justify-between">
+          <div>
+            <h2 class="text-sm font-bold text-slate-900">Referencia visual del plato</h2>
+            <p class="text-xs text-slate-500 mt-0.5">Guía orientativa (no es una regla ni calcula porciones).</p>
+          </div>
+          <div class="flex items-center justify-center my-4">
+            <svg viewBox="0 0 200 200" class="w-44 h-44" role="img" aria-label="Plato equilibrado: 50% ensalada, 30% proteína, 20% carbohidratos">
+              <!-- Outer rim -->
+              <circle cx="100" cy="100" r="96" fill="#f8fafc" stroke="#e2e8f0" stroke-width="2" />
+              <!-- 50% Salad/Veggies (left half: 180° from top to bottom) -->
+              <path d="M 100 100 L 100 12 A 88 88 0 0 0 100 188 Z" fill="#10b981" />
+              <!-- 30% Protein (top-right: 108° clockwise from top) -->
+              <path d="M 100 100 L 100 12 A 88 88 0 0 1 183.7 127.2 Z" fill="#f97316" />
+              <!-- 20% Carbs (bottom-right: 72° remaining) -->
+              <path d="M 100 100 L 183.7 127.2 A 88 88 0 0 1 100 188 Z" fill="#facc15" />
+              <!-- White dividers -->
+              <line x1="100" y1="12" x2="100" y2="188" stroke="#ffffff" stroke-width="3" />
+              <line x1="100" y1="100" x2="183.7" y2="127.2" stroke="#ffffff" stroke-width="3" />
+              <!-- Labels -->
+              <text x="58" y="96" text-anchor="middle" fill="#ffffff" font-size="16" font-weight="800">50%</text>
+              <text x="58" y="113" text-anchor="middle" fill="#ecfdf5" font-size="10" font-weight="600">Ensalada</text>
+              <text x="140" y="74" text-anchor="middle" fill="#ffffff" font-size="15" font-weight="800">30%</text>
+              <text x="140" y="90" text-anchor="middle" fill="#fff7ed" font-size="10" font-weight="600">Proteína</text>
+              <text x="130" y="148" text-anchor="middle" fill="#713f12" font-size="14" font-weight="800">20%</text>
+              <text x="130" y="162" text-anchor="middle" fill="#854d0e" font-size="9" font-weight="600">Carbo.</text>
+            </svg>
+          </div>
+          <div class="grid grid-cols-3 gap-2 text-center text-[11px] font-medium">
+            <div class="bg-emerald-50 text-emerald-800 rounded-lg py-1.5">50% Verduras</div>
+            <div class="bg-orange-50 text-orange-800 rounded-lg py-1.5">30% Proteína</div>
+            <div class="bg-yellow-50 text-yellow-800 rounded-lg py-1.5">20% Carbos</div>
+          </div>
+        </div>
+
+        <!-- Smart Quiz (4 stages) -->
+        <div class="lg:col-span-2 bg-white rounded-2xl border border-slate-200 p-5 shadow-sm flex flex-col">
+          <div class="flex items-center justify-between gap-2 mb-3">
+            <div>
+              <h2 class="text-base font-bold text-slate-900">Cuestionario inteligente</h2>
+              <p class="text-xs text-slate-500">Elige tus preferencias para encontrar recetas y proponer tu semana.</p>
+            </div>
+            <span id="quiz-step-badge" class="text-xs font-semibold bg-emerald-50 text-emerald-700 px-2.5 py-1 rounded-full whitespace-nowrap">Etapa 1 de 4</span>
+          </div>
+
+          <!-- Progress bar -->
+          <div class="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden mb-5">
+            <div id="quiz-progress" class="h-full bg-emerald-500 transition-all duration-300" style="width: 25%"></div>
+          </div>
+
+          <!-- Quiz step content -->
+          <div id="quiz-content" class="flex-1 min-h-[140px]"></div>
+
+          <!-- Quiz navigation -->
+          <div class="flex items-center justify-between pt-4 mt-4 border-t border-slate-100">
+            <button id="quiz-prev" class="px-3.5 py-2 rounded-lg text-sm font-medium text-slate-600 hover:bg-slate-100 transition disabled:opacity-40" disabled>
+              ← Anterior
+            </button>
+            <div class="flex items-center gap-2">
+              <button id="quiz-reset" class="px-3 py-2 rounded-lg text-xs font-medium text-slate-500 hover:text-slate-800 transition">
+                Limpiar
+              </button>
+              <button id="quiz-next" class="px-4 py-2 rounded-lg text-sm font-semibold bg-slate-900 text-white hover:bg-slate-800 transition">
+                Siguiente →
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Recommendation Results -->
+      <div id="quiz-results-panel" class="hidden bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 class="text-base font-bold text-slate-900">Resultados recomendados</h3>
+            <p class="text-xs text-slate-500">Organizados por coincidencia completa y parcial según tus respuestas.</p>
+          </div>
+          <button id="btn-apply-quiz-to-week" class="px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold bg-emerald-600 text-white hover:bg-emerald-700 transition flex items-center gap-1.5">
+            <i data-lucide="sparkles" class="w-4 h-4"></i>
+            Generar propuesta semanal con estas preferencias
+          </button>
+        </div>
+        <div id="quiz-results-body" class="space-y-4"></div>
+      </div>
+
+      <!-- Weekly Planner -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+          <div>
+            <h2 class="text-lg font-extrabold text-slate-900">Planificar mi semana</h2>
+            <p id="planner-week-label" class="text-xs text-slate-500 mt-0.5">Semana actual</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button id="btn-week-prev" class="p-2 rounded-lg border border-slate-200 hover:bg-slate-50" title="Semana anterior">
+              <i data-lucide="chevron-left" class="w-4 h-4"></i>
+            </button>
+            <button id="btn-week-next" class="p-2 rounded-lg border border-slate-200 hover:bg-slate-50" title="Semana siguiente">
+              <i data-lucide="chevron-right" class="w-4 h-4"></i>
+            </button>
+            <button id="btn-generate-week" class="px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold bg-emerald-600 text-white hover:bg-emerald-700 transition flex items-center gap-1.5">
+              <i data-lucide="wand-2" class="w-4 h-4"></i>
+              Generar propuesta
+            </button>
+            <button id="btn-fill-pending" class="px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium border border-slate-300 text-slate-700 hover:bg-slate-50 transition">
+              Completar vacíos
+            </button>
+            <button id="btn-save-week" class="px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold bg-slate-900 text-white hover:bg-slate-800 transition flex items-center gap-1.5">
+              <i data-lucide="save" class="w-4 h-4"></i>
+              Guardar semana
+            </button>
+          </div>
+        </div>
+
+        <div id="planner-grid"></div>
+      </div>
+    </section>
+
+    <!-- SECTION B: ¿QUÉ TOCA HOY? -->
+    <section id="view-today" class="hidden space-y-5">
+      <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
+        <div class="flex items-center justify-between flex-wrap gap-2 mb-5">
+          <div>
+            <h2 class="text-xl font-extrabold text-slate-900">¿Qué toca hoy?</h2>
+            <p id="today-date-label" class="text-sm text-slate-500"></p>
+          </div>
+          <span id="today-status-badge" class="hidden"></span>
+        </div>
+        <div id="today-content"></div>
+      </div>
+    </section>
+
+    <!-- SECTION C: RECETARIO -->
+    <section id="view-recipes" class="hidden space-y-5">
+      <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+          <div>
+            <h2 class="text-xl font-extrabold text-slate-900">Recetario</h2>
+            <p class="text-xs text-slate-500">Busca, filtra, edita o abre el enlace original de tus platos.</p>
+          </div>
+          <button data-goto="add" class="px-4 py-2 rounded-xl text-sm font-semibold bg-emerald-600 text-white hover:bg-emerald-700 transition flex items-center gap-1.5 self-start sm:self-auto">
+            <i data-lucide="plus" class="w-4 h-4"></i>
+            Crear nueva receta
+          </button>
+        </div>
+
+        <!-- Filters -->
+        <div id="recipe-filters" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 mb-5">
+          <input id="filter-search" type="text" placeholder="Buscar por nombre..." class="px-3.5 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          <select id="filter-class" class="px-3 py-2 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
+            <option value="">Todas las clasificaciones</option>
+            <option value="Fitness">Fitness</option>
+            <option value="Normal">Normal</option>
+          </select>
+          <select id="filter-protein" class="px-3 py-2 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500"></select>
+          <select id="filter-carb" class="px-3 py-2 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500"></select>
+          <select id="filter-salad" class="px-3 py-2 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500"></select>
+        </div>
+
+        <div id="recipes-container"></div>
+      </div>
+    </section>
+
+    <!-- SECTION D: AÑADIR / EDITAR RECETA -->
+    <section id="view-add" class="hidden">
+      <div class="max-w-2xl mx-auto bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
+        <div class="mb-5">
+          <h2 id="form-title" class="text-xl font-extrabold text-slate-900">Añadir receta</h2>
+          <p class="text-xs text-slate-500 mt-0.5">Solo se guarda la información clave del plato (sin ingredientes, cantidades ni tiempos).</p>
+        </div>
+
+        <form id="recipe-form" class="space-y-4">
+          <input type="hidden" id="recipe-id" />
+
+          <div>
+            <label for="recipe-name" class="block text-xs font-semibold text-slate-700 mb-1">Nombre del plato *</label>
+            <input id="recipe-name" type="text" required placeholder="Ej. Pollo a la plancha con quinua" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label for="recipe-image" class="block text-xs font-semibold text-slate-700 mb-1">URL de fotografía (opcional)</label>
+              <input id="recipe-image" type="url" placeholder="https://..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+            </div>
+            <div>
+              <label for="recipe-source" class="block text-xs font-semibold text-slate-700 mb-1">Enlace original (TikTok, YouTube, web)</label>
+              <input id="recipe-source" type="url" placeholder="https://..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+            </div>
+          </div>
+
+          <div>
+            <span class="block text-xs font-semibold text-slate-700 mb-1.5">Clasificación *</span>
+            <div class="flex gap-3">
+              <label class="flex-1 cursor-pointer">
+                <input type="radio" name="classification" value="Fitness" class="sr-only peer" checked />
+                <div class="text-center py-2.5 rounded-xl border border-slate-200 text-sm font-semibold peer-checked:bg-emerald-600 peer-checked:text-white peer-checked:border-emerald-600 transition">
+                  Fitness
+                </div>
+              </label>
+              <label class="flex-1 cursor-pointer">
+                <input type="radio" name="classification" value="Normal" class="sr-only peer" />
+                <div class="text-center py-2.5 rounded-xl border border-slate-200 text-sm font-semibold peer-checked:bg-slate-900 peer-checked:text-white peer-checked:border-slate-900 transition">
+                  Normal
+                </div>
+              </label>
+            </div>
+          </div>
+
+          <!-- Dynamic Category Selects + Inline Add -->
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-1">
+            <!-- Protein -->
+            <div class="bg-slate-50 rounded-xl p-3 border border-slate-200">
+              <label for="recipe-protein" class="block text-xs font-bold text-orange-700 mb-1">Proteína *</label>
+              <select id="recipe-protein" required class="w-full px-2.5 py-2 rounded-lg border border-slate-200 text-sm bg-white mb-2"></select>
+              <div class="flex gap-1">
+                <input id="new-cat-protein" type="text" placeholder="Nueva..." class="flex-1 min-w-0 px-2 py-1.5 rounded-lg border border-slate-200 text-xs bg-white" />
+                <button type="button" data-add-cat="protein" class="px-2.5 py-1.5 rounded-lg bg-orange-500 text-white text-xs font-bold hover:bg-orange-600 transition">+</button>
+              </div>
+            </div>
+
+            <!-- Carb -->
+            <div class="bg-slate-50 rounded-xl p-3 border border-slate-200">
+              <label for="recipe-carb" class="block text-xs font-bold text-yellow-700 mb-1">Carbohidrato *</label>
+              <select id="recipe-carb" required class="w-full px-2.5 py-2 rounded-lg border border-slate-200 text-sm bg-white mb-2"></select>
+              <div class="flex gap-1">
+                <input id="new-cat-carb" type="text" placeholder="Nuevo..." class="flex-1 min-w-0 px-2 py-1.5 rounded-lg border border-slate-200 text-xs bg-white" />
+                <button type="button" data-add-cat="carb" class="px-2.5 py-1.5 rounded-lg bg-yellow-500 text-white text-xs font-bold hover:bg-yellow-600 transition">+</button>
+              </div>
+            </div>
+
+            <!-- Salad -->
+            <div class="bg-slate-50 rounded-xl p-3 border border-slate-200">
+              <label for="recipe-salad" class="block text-xs font-bold text-emerald-700 mb-1">Ensalada *</label>
+              <select id="recipe-salad" required class="w-full px-2.5 py-2 rounded-lg border border-slate-200 text-sm bg-white mb-2"></select>
+              <div class="flex gap-1">
+                <input id="new-cat-salad" type="text" placeholder="Nueva..." class="flex-1 min-w-0 px-2 py-1.5 rounded-lg border border-slate-200 text-xs bg-white" />
+                <button type="button" data-add-cat="salad" class="px-2.5 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-bold hover:bg-emerald-700 transition">+</button>
+              </div>
+            </div>
+          </div>
+
+          <div>
+            <label for="recipe-desc" class="block text-xs font-semibold text-slate-700 mb-1">Descripción breve (opcional)</label>
+            <textarea id="recipe-desc" rows="2" placeholder="Nota corta sobre el plato..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"></textarea>
+          </div>
+
+          <div class="flex items-center justify-end gap-2 pt-2">
+            <button type="button" id="btn-cancel-edit" class="hidden px-4 py-2.5 rounded-xl text-sm font-medium border border-slate-200 text-slate-600 hover:bg-slate-50">
+              Cancelar edición
+            </button>
+            <button type="submit" class="px-5 py-2.5 rounded-xl text-sm font-bold bg-emerald-600 text-white hover:bg-emerald-700 transition">
+              Guardar receta
+            </button>
+          </div>
+        </form>
+      </div>
+    </section>
+
+    <!-- SECTION E: HISTORIAL -->
+    <section id="view-history" class="hidden space-y-5">
+      <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-6">
+        <div>
+          <h2 class="text-xl font-extrabold text-slate-900">Historial y frecuencia</h2>
+          <p class="text-xs text-slate-500">Consulta planificaciones anteriores, almuerzos consumidos y repeticiones.</p>
+        </div>
+
+        <div id="history-stats" class="grid grid-cols-1 sm:grid-cols-3 gap-4"></div>
+
+        <div>
+          <h3 class="text-sm font-bold text-slate-900 mb-2">Frecuencia de recetas</h3>
+          <div id="history-frequency"></div>
+        </div>
+
+        <div>
+          <h3 class="text-sm font-bold text-slate-900 mb-2">Planificaciones guardadas</h3>
+          <div id="history-plans" class="space-y-3"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Modal Container -->
+  <div id="modal-root" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4"></div>
+
+  <!-- Toast Container -->
+  <div id="toast-root" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2"></div>
+
+  <footer class="bg-white border-t border-slate-200 py-3 px-4 text-center text-xs text-slate-400">
+    Meal Planner · Tus datos se guardan automáticamente en este navegador.
+  </footer>
+
+  <script>
+    // =========================================================================
+    // STORAGE & INITIAL DATA (MANDATORY: EMPTY RECIPES, PRELOADED CATEGORIES)
+    // =========================================================================
+    const STORAGE_KEY = 'meal_planner_v1';
+
+    const INITIAL_CATEGORIES = [
+      // Proteins
+      { id: 'cat-prot-pollo', name: 'Pollo', type: 'protein', slug: 'pollo' },
+      { id: 'cat-prot-carne', name: 'Carne', type: 'protein', slug: 'carne' },
+      { id: 'cat-prot-cerdo', name: 'Cerdo', type: 'protein', slug: 'cerdo' },
+      { id: 'cat-prot-pescado', name: 'Pescado', type: 'protein', slug: 'pescado' },
+      { id: 'cat-prot-huevo', name: 'Huevo', type: 'protein', slug: 'huevo' },
+      { id: 'cat-prot-legumbres', name: 'Legumbres', type: 'protein', slug: 'legumbres' },
+      // Carbs
+      { id: 'cat-carb-arroz', name: 'Arroz', type: 'carb', slug: 'arroz' },
+      { id: 'cat-carb-papa', name: 'Papa', type: 'carb', slug: 'papa' },
+      { id: 'cat-carb-fideos', name: 'Fideos', type: 'carb', slug: 'fideos' },
+      { id: 'cat-carb-quinua', name: 'Quinua', type: 'carb', slug: 'quinua' },
+      { id: 'cat-carb-camote', name: 'Camote', type: 'carb', slug: 'camote' },
+      { id: 'cat-carb-yuca', name: 'Yuca', type: 'carb', slug: 'yuca' },
+      { id: 'cat-carb-choclo', name: 'Choclo', type: 'carb', slug: 'choclo' },
+      // Salads
+      { id: 'cat-sal-rusa', name: 'Ensalada rusa', type: 'salad', slug: 'ensalada rusa' },
+      { id: 'cat-sal-fresca', name: 'Ensalada fresca', type: 'salad', slug: 'ensalada fresca' },
+      { id: 'cat-sal-criolla', name: 'Ensalada criolla', type: 'salad', slug: 'ensalada criolla' },
+      { id: 'cat-sal-cocidas', name: 'Verduras cocidas', type: 'salad', slug: 'verduras cocidas' }
+    ];
+
+    function normalizeSlug(str) {
+      return (str || '').trim().replace(/\s+/g, ' ').toLowerCase();
+    }
+
+    function uid(prefix = 'id') {
+      return `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
+    }
+
+    function getMonday(date) {
+      const d = new Date(date);
+      d.setHours(0, 0, 0, 0);
+      const day = d.getDay();
+      const diff = day === 0 ? -6 : 1 - day;
+      d.setDate(d.getDate() + diff);
+      return d;
+    }
+
+    function toDateISO(date) {
+      const y = date.getFullYear();
+      const m = String(date.getMonth() + 1).padStart(2, '0');
+      const d = String(date.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
+    function addDays(dateISO, days) {
+      const [y, m, d] = dateISO.split('-').map(Number);
+      const dt = new Date(y, m - 1, d);
+      dt.setDate(dt.getDate() + days);
+      return toDateISO(dt);
+    }
+
+    function formatDateShort(dateISO) {
+      const [y, m, d] = dateISO.split('-').map(Number);
+      const dt = new Date(y, m - 1, d);
+      return dt.toLocaleDateString('es-PE', { day: 'numeric', month: 'short' });
+    }
+
+    const DAY_NAMES = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'];
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          return {
+            categories: Array.isArray(parsed.categories) && parsed.categories.length ? parsed.categories : [...INITIAL_CATEGORIES],
+            recipes: Array.isArray(parsed.recipes) ? parsed.recipes : [],
+            weeklyPlans: parsed.weeklyPlans && typeof parsed.weeklyPlans === 'object' ? parsed.weeklyPlans : {},
+            consumptionHistory: Array.isArray(parsed.consumptionHistory) ? parsed.consumptionHistory : []
+          };
+        }
+      } catch (e) {}
+      return {
+        categories: [...INITIAL_CATEGORIES],
+        recipes: [], // MANDATORY: empty library on first open
+        weeklyPlans: {},
+        consumptionHistory: []
+      };
+    }
+
+    let state = loadState();
+    let currentTab = 'planner';
+    let currentWeekStart = toDateISO(getMonday(new Date()));
+    let draftWeekMeals = {}; // { [dateISO]: { recipe_id, status } }
+
+    let quizStep = 1;
+    let quiz = {
+      proteins: [],
+      carbs: [],
+      salads: [],
+      noSaladPref: false,
+      classification: 'Ambas',
+      submitted: false
+    };
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {}
+    }
+
+    function loadWeekDraft() {
+      const saved = state.weeklyPlans[currentWeekStart];
+      draftWeekMeals = saved && saved.meals ? JSON.parse(JSON.stringify(saved.meals)) : {};
+    }
+    loadWeekDraft();
+
+    // =========================================================================
+    // HELPERS
+    // =========================================================================
+    function getCategory(id) {
+      return state.categories.find(c => c.id === id) || { name: '—', type: '' };
+    }
+
+    function getRecipe(id) {
+      return state.recipes.find(r => r.id === id) || null;
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function showToast(msg, type = 'success') {
+      const root = document.getElementById('toast-root');
+      const el = document.createElement('div');
+      const colors = type === 'error'
+        ? 'bg-red-600 text-white'
+        : type === 'info'
+          ? 'bg-slate-800 text-white'
+          : 'bg-emerald-600 text-white';
+      el.className = `toast-enter px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold shadow-lg ${colors}`;
+      el.textContent = msg;
+      root.appendChild(el);
+      setTimeout(() => el.remove(), 3200);
+    }
+
+    function recipeImageHtml(recipe, heightClass = 'h-40') {
+      if (recipe.image_url) {
+        return `<img src="${escapeHtml(recipe.image_url)}" alt="${escapeHtml(recipe.name)}" class="w-full ${heightClass} object-cover bg-slate-100" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" />
+                <div style="display:none" class="w-full ${heightClass} bg-gradient-to-br from-emerald-50 to-slate-100 items-center justify-center text-emerald-600">
+                  <i data-lucide="utensils" class="w-8 h-8 opacity-60"></i>
+                </div>`;
+      }
+      return `<div class="w-full ${heightClass} bg-gradient-to-br from-emerald-50 to-slate-100 flex items-center justify-center text-emerald-600">
+                <i data-lucide="utensils" class="w-8 h-8 opacity-60"></i>
+              </div>`;
+    }
+
+    function emptyLibraryHtml() {
+      return `
+        <div class="text-center py-12 px-4 rounded-2xl border-2 border-dashed border-slate-200 bg-slate-50/70">
+          <div class="w-12 h-12 rounded-2xl bg-emerald-100 text-emerald-600 flex items-center justify-center mx-auto mb-3">
+            <i data-lucide="book-open" class="w-6 h-6"></i>
+          </div>
+          <h3 class="text-base font-bold text-slate-900">Todavía no tienes recetas guardadas.</h3>
+          <p class="text-sm text-slate-500 mt-1 mb-5">Añade tu primera receta para comenzar a organizar tus almuerzos.</p>
+          <button data-goto="add" class="px-5 py-2.5 rounded-xl text-sm font-bold bg-emerald-600 text-white hover:bg-emerald-700 transition inline-flex items-center gap-1.5">
+            + Crear nueva receta
+          </button>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // NAVIGATION
+    // =========================================================================
+    function switchTab(tab) {
+      currentTab = tab;
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.tab === tab);
+      });
+      ['planner', 'today', 'recipes', 'add', 'history'].forEach(t => {
+        document.getElementById(`view-${t}`).classList.toggle('hidden', t !== tab);
+      });
+      renderAll();
+    }
+
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+    });
+
+    document.addEventListener('click', (e) => {
+      const gotoBtn = e.target.closest('[data-goto]');
+      if (gotoBtn) {
+        switchTab(gotoBtn.dataset.goto);
+      }
+    });
+
+    // =========================================================================
+    // FILTER ENGINE (FULL / PARTIAL / NONE)
+    // =========================================================================
+    function runFilterEngine() {
+      const full = [];
+      const partial = [];
+
+      state.recipes.forEach(recipe => {
+        const mismatches = [];
+        const matches = [];
+
+        // Protein check
+        if (quiz.proteins.length > 0) {
+          if (quiz.proteins.includes(recipe.protein_id)) matches.push('proteína');
+          else mismatches.push('proteína');
+        }
+        // Carb check
+        if (quiz.carbs.length > 0) {
+          if (quiz.carbs.includes(recipe.carbohydrate_id)) matches.push('carbohidrato');
+          else mismatches.push('carbohidrato');
+        }
+        // Salad check
+        if (!quiz.noSaladPref && quiz.salads.length > 0) {
+          if (quiz.salads.includes(recipe.salad_id)) matches.push('ensalada');
+          else mismatches.push('ensalada');
+        }
+        // Classification check
+        if (quiz.classification !== 'Ambas') {
+          if (recipe.classification === quiz.classification) matches.push('clasificación');
+          else mismatches.push('clasificación');
+        }
+
+        if (mismatches.length === 0) {
+          full.push({ recipe, matches, mismatches });
+        } else if (matches.length > 0) {
+          partial.push({ recipe, matches, mismatches });
+        }
+      });
+
+      return { full, partial };
+    }
+
+    function formatMismatchText(matches, mismatches) {
+      const matchStr = matches.length ? `Coincide con tu ${matches.join(' y ')}` : 'Coincidencia parcial';
+      const misStr = mismatches.join(', ');
+      return `${matchStr}, pero utiliza ${mismatches.length > 1 ? 'diferentes' : 'un'} ${misStr} diferente.`;
+    }
+
+    // =========================================================================
+    // QUIZ RENDER & HANDLERS
+    // =========================================================================
+    function renderQuiz() {
+      document.getElementById('quiz-step-badge').textContent = `Etapa ${quizStep} de 4`;
+      document.getElementById('quiz-progress').style.width = `${quizStep * 25}%`;
+      document.getElementById('quiz-prev').disabled = quizStep === 1;
+      document.getElementById('quiz-next').textContent = quizStep === 4 ? 'Ver recetas recomendadas' : 'Siguiente →';
+
+      const container = document.getElementById('quiz-content');
+      if (quizStep === 1) {
+        const items = state.categories.filter(c => c.type === 'protein');
+        container.innerHTML = `
+          <p class="text-sm font-semibold text-slate-800 mb-3">¿Qué proteína(s) te provoca hoy o esta semana?</p>
+          <div class="flex flex-wrap gap-2">
+            ${items.map(c => {
+              const sel = quiz.proteins.includes(c.id);
+              return `<button type="button" data-q-type="proteins" data-q-id="${c.id}" class="px-3.5 py-2 rounded-xl border text-xs sm:text-sm font-medium transition ${sel ? 'chip-selected' : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'}">${escapeHtml(c.name)}</button>`;
+            }).join('')}
+          </div>
+          <p class="text-[11px] text-slate-400 mt-3">Puedes elegir una o varias. Si no eliges ninguna, se consideran todas.</p>
+        `;
+      } else if (quizStep === 2) {
+        const items = state.categories.filter(c => c.type === 'carb');
+        container.innerHTML = `
+          <p class="text-sm font-semibold text-slate-800 mb-3">¿Qué carbohidrato(s) prefieres?</p>
+          <div class="flex flex-wrap gap-2">
+            ${items.map(c => {
+              const sel = quiz.carbs.includes(c.id);
+              return `<button type="button" data-q-type="carbs" data-q-id="${c.id}" class="px-3.5 py-2 rounded-xl border text-xs sm:text-sm font-medium transition ${sel ? 'chip-selected' : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'}">${escapeHtml(c.name)}</button>`;
+            }).join('')}
+          </div>
+        `;
+      } else if (quizStep === 3) {
+        const items = state.categories.filter(c => c.type === 'salad');
+        container.innerHTML = `
+          <p class="text-sm font-semibold text-slate-800 mb-3">¿Qué ensalada(s) prefieres?</p>
+          <div class="flex flex-wrap gap-2">
+            <button type="button" id="q-no-salad" class="px-3.5 py-2 rounded-xl border text-xs sm:text-sm font-semibold transition ${quiz.noSaladPref ? 'bg-slate-900 text-white border-slate-900' : 'border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100'}">Sin preferencia</button>
+            ${items.map(c => {
+              const sel = !quiz.noSaladPref && quiz.salads.includes(c.id);
+              return `<button type="button" data-q-type="salads" data-q-id="${c.id}" class="px-3.5 py-2 rounded-xl border text-xs sm:text-sm font-medium transition ${sel ? 'chip-selected' : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'}">${escapeHtml(c.name)}</button>`;
+            }).join('')}
+          </div>
+        `;
+      } else {
+        container.innerHTML = `
+          <p class="text-sm font-semibold text-slate-800 mb-3">¿Qué clasificación buscas?</p>
+          <div class="grid grid-cols-3 gap-3">
+            ${['Fitness', 'Normal', 'Ambas'].map(opt => {
+              const sel = quiz.classification === opt;
+              return `<button type="button" data-q-class="${opt}" class="py-3 px-2 rounded-xl border text-sm font-semibold transition ${sel ? 'chip-selected' : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'}">${opt}</button>`;
+            }).join('')}
+          </div>
+        `;
+      }
+
+      // Render quiz results panel if submitted
+      const panel = document.getElementById('quiz-results-panel');
+      const body = document.getElementById('quiz-results-body');
+      if (!quiz.submitted) {
+        panel.classList.add('hidden');
+        return;
+      }
+      panel.classList.remove('hidden');
+
+      if (state.recipes.length === 0) {
+        body.innerHTML = emptyLibraryHtml();
+        return;
+      }
+
+      const { full, partial } = runFilterEngine();
+      if (full.length === 0 && partial.length === 0) {
+        body.innerHTML = `
+          <div class="text-center py-8 bg-slate-50 rounded-xl border border-slate-200">
+            <p class="text-sm font-bold text-slate-800">Sin coincidencias</p>
+            <p class="text-xs text-slate-500 mt-1 mb-3">Ninguna receta guardada coincide con tus filtros. Modifica tus preferencias o añade una nueva receta.</p>
+            <button data-goto="add" class="px-4 py-2 rounded-lg text-xs font-semibold bg-emerald-600 text-white">+ Añadir nueva receta</button>
+          </div>
+        `;
+        return;
+      }
+
+      let html = '';
+      if (full.length > 0) {
+        html += `
+          <div>
+            <h4 class="text-xs font-bold uppercase tracking-wider text-emerald-700 mb-2">Coincidencia completa (${full.length})</h4>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+              ${full.map(({ recipe }) => renderMiniRecipeCard(recipe, null)).join('')}
+            </div>
+          </div>
+        `;
+      }
+      if (partial.length > 0) {
+        html += `
+          <div>
+            <h4 class="text-xs font-bold uppercase tracking-wider text-amber-700 mb-2">Coincidencia parcial (${partial.length})</h4>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+              ${partial.map(({ recipe, matches, mismatches }) => renderMiniRecipeCard(recipe, formatMismatchText(matches, mismatches))).join('')}
+            </div>
+          </div>
+        `;
+      }
+      body.innerHTML = html;
+    }
+
+    function renderMiniRecipeCard(r, mismatchNote) {
+      return `
+        <div class="rounded-xl border border-slate-200 overflow-hidden bg-white flex flex-col">
+          ${recipeImageHtml(r, 'h-28')}
+          <div class="p-3 flex-1 flex flex-col">
+            <div class="flex items-start justify-between gap-2">
+              <h5 class="text-sm font-bold text-slate-900 leading-snug">${escapeHtml(r.name)}</h5>
+              <span class="text-[10px] font-bold px-2 py-0.5 rounded-full whitespace-nowrap ${r.classification === 'Fitness' ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-200 text-slate-700'}">${r.classification}</span>
+            </div>
+            <p class="text-[11px] text-slate-500 mt-1">${escapeHtml(getCategory(r.protein_id).name)} · ${escapeHtml(getCategory(r.carbohydrate_id).name)} · ${escapeHtml(getCategory(r.salad_id).name)}</p>
+            ${mismatchNote ? `<p class="mt-2 text-[11px] text-amber-700 bg-amber-50 border border-amber-200 rounded-lg px-2 py-1">${escapeHtml(mismatchNote)}</p>` : ''}
+          </div>
+        </div>
+      `;
+    }
+
+    document.getElementById('quiz-content').addEventListener('click', (e) => {
+      const catBtn = e.target.closest('[data-q-type]');
+      if (catBtn) {
+        const type = catBtn.dataset.qType;
+        const id = catBtn.dataset.qId;
+        if (type === 'salads') quiz.noSaladPref = false;
+        const arr = quiz[type];
+        const idx = arr.indexOf(id);
+        if (idx >= 0) arr.splice(idx, 1);
+        else arr.push(id);
+        renderQuiz();
+        return;
+      }
+      if (e.target.closest('#q-no-salad')) {
+        quiz.noSaladPref = !quiz.noSaladPref;
+        if (quiz.noSaladPref) quiz.salads = [];
+        renderQuiz();
+        return;
+      }
+      const clsBtn = e.target.closest('[data-q-class]');
+      if (clsBtn) {
+        quiz.classification = clsBtn.dataset.qClass;
+        renderQuiz();
+      }
+    });
+
+    document.getElementById('quiz-prev').addEventListener('click', () => {
+      if (quizStep > 1) { quizStep--; renderQuiz(); }
+    });
+    document.getElementById('quiz-next').addEventListener('click', () => {
+      if (quizStep < 4) { quizStep++; renderQuiz(); }
+      else { quiz.submitted = true; renderQuiz(); }
+    });
+    document.getElementById('quiz-reset').addEventListener('click', () => {
+      quiz = { proteins: [], carbs: [], salads: [], noSaladPref: false, classification: 'Ambas', submitted: false };
+      quizStep = 1;
+      renderQuiz();
+    });
+
+    // =========================================================================
+    // PLANNER
+    // =========================================================================
+    function getRecentRecipeCounts() {
+      const counts = {};
+      state.consumptionHistory.forEach(h => {
+        counts[h.recipe_id] = (counts[h.recipe_id] || 0) + 1;
+      });
+      return counts;
+    }
+
+    function pickProposalPool(useQuiz) {
+      if (state.recipes.length === 0) return [];
+      if (!useQuiz) return [...state.recipes];
+      const { full, partial } = runFilterEngine();
+      if (full.length > 0) return full.map(x => x.recipe);
+      if (partial.length > 0) return partial.map(x => x.recipe);
+      return [...state.recipes];
+    }
+
+    function generateWeeklyProposal(fillOnlyEmpty = false, useQuiz = false) {
+      if (state.recipes.length === 0) {
+        showToast('Añade primero una receta para poder planificar.', 'error');
+        return;
+      }
+      const pool = pickProposalPool(useQuiz);
+      const historyCounts = getRecentRecipeCounts();
+      const usedThisWeek = new Set(Object.values(draftWeekMeals).map(m => m.recipe_id).filter(Boolean));
+
+      for (let i = 0; i < 7; i++) {
+        const dateISO = addDays(currentWeekStart, i);
+        if (fillOnlyEmpty && draftWeekMeals[dateISO] && draftWeekMeals[dateISO].recipe_id) continue;
+
+        // Score candidates: prefer not used this week + lower history frequency
+        const sorted = [...pool].sort((a, b) => {
+          const scoreA = (usedThisWeek.has(a.id) ? 10 : 0) + (historyCounts[a.id] || 0) + Math.random();
+          const scoreB = (usedThisWeek.has(b.id) ? 10 : 0) + (historyCounts[b.id] || 0) + Math.random();
+          return scoreA - scoreB;
+        });
+        const chosen = sorted[0];
+        if (chosen) {
+          draftWeekMeals[dateISO] = { recipe_id: chosen.id, status: draftWeekMeals[dateISO]?.status || 'planned' };
+          usedThisWeek.add(chosen.id);
+        }
+      }
+      renderPlanner();
+      showToast(fillOnlyEmpty ? 'Días vacíos completados.' : 'Propuesta generada. Pulsa "Guardar semana" para confirmar.');
+    }
+
+    function renderPlanner() {
+      const endISO = addDays(currentWeekStart, 6);
+      document.getElementById('planner-week-label').textContent = `${formatDateShort(currentWeekStart)} — ${formatDateShort(endISO)}`;
+
+      const grid = document.getElementById('planner-grid');
+      if (state.recipes.length === 0) {
+        grid.innerHTML = emptyLibraryHtml();
+        return;
+      }
+
+      const todayISO = toDateISO(new Date());
+      grid.innerHTML = `
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-7 gap-3">
+          ${DAY_NAMES.map((dayName, i) => {
+            const dateISO = addDays(currentWeekStart, i);
+            const meal = draftWeekMeals[dateISO];
+            const recipe = meal ? getRecipe(meal.recipe_id) : null;
+            const isToday = dateISO === todayISO;
+            const isConsumed = meal?.status === 'consumed';
+
+            return `
+              <div class="rounded-xl border ${isToday ? 'border-emerald-500 ring-2 ring-emerald-100' : 'border-slate-200'} bg-white overflow-hidden flex flex-col">
+                <div class="px-2.5 py-2 border-b ${isToday ? 'bg-emerald-50 border-emerald-200' : 'bg-slate-50 border-slate-100'} flex items-center justify-between">
+                  <div>
+                    <div class="text-xs font-bold ${isToday ? 'text-emerald-800' : 'text-slate-800'}">${dayName}</div>
+                    <div class="text-[10px] text-slate-500">${formatDateShort(dateISO)}</div>
+                  </div>
+                  ${isConsumed ? '<span class="text-[10px] font-bold bg-emerald-600 text-white px-1.5 py-0.5 rounded-full">✓</span>' : ''}
+                </div>
+
+                <div class="p-2.5 flex-1 flex flex-col justify-between gap-2">
+                  ${recipe ? `
+                    <div>
+                      <div class="text-xs font-bold text-slate-900 leading-snug line-clamp-2">${escapeHtml(recipe.name)}</div>
+                      <span class="inline-block mt-1 text-[10px] font-semibold px-1.5 py-0.5 rounded ${recipe.classification === 'Fitness' ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-600'}">${recipe.classification}</span>
+                      <div class="text-[10px] text-slate-500 mt-1">${isConsumed ? 'Consumido' : 'Planificado'}</div>
+                    </div>
+                  ` : `<div class="text-xs text-slate-400 italic py-4 text-center">Sin asignar</div>`}
+
+                  <div class="flex flex-col gap-1 pt-1">
+                    <button type="button" data-pick-day="${dateISO}" class="w-full py-1.5 rounded-lg text-[11px] font-semibold border border-slate-200 text-slate-700 hover:bg-slate-50 transition">
+                      ${recipe ? 'Cambiar plato' : '+ Elegir plato'}
+                    </button>
+                    ${recipe ? `
+                      <button type="button" data-toggle-consumed="${dateISO}" class="w-full py-1 rounded-lg text-[10px] font-semibold transition ${isConsumed ? 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}">
+                        ${isConsumed ? 'Marcar pendiente' : 'Marcar consumido'}
+                      </button>
+                    ` : ''}
+                  </div>
+                </div>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      `;
+    }
+
+    document.getElementById('btn-week-prev').addEventListener('click', () => {
+      currentWeekStart = addDays(currentWeekStart, -7);
+      loadWeekDraft();
+      renderPlanner();
+    });
+    document.getElementById('btn-week-next').addEventListener('click', () => {
+      currentWeekStart = addDays(currentWeekStart, 7);
+      loadWeekDraft();
+      renderPlanner();
+    });
+    document.getElementById('btn-generate-week').addEventListener('click', () => generateWeeklyProposal(false, false));
+    document.getElementById('btn-apply-quiz-to-week').addEventListener('click', () => generateWeeklyProposal(false, true));
+    document.getElementById('btn-fill-pending').addEventListener('click', () => generateWeeklyProposal(true, false));
+
+    document.getElementById('btn-save-week').addEventListener('click', () => {
+      state.weeklyPlans[currentWeekStart] = {
+        week_start: currentWeekStart,
+        created_at: new Date().toISOString(),
+        meals: JSON.parse(JSON.stringify(draftWeekMeals))
+      };
+      saveState();
+      showToast('Planificación semanal guardada.');
+      renderAll();
+    });
+
+    document.getElementById('planner-grid').addEventListener('click', (e) => {
+      const pickBtn = e.target.closest('[data-pick-day]');
+      if (pickBtn) {
+        openMealPickerModal(pickBtn.dataset.pickDay);
+        return;
+      }
+      const toggleBtn = e.target.closest('[data-toggle-consumed]');
+      if (toggleBtn) {
+        const dateISO = toggleBtn.dataset.toggleConsumed;
+        toggleMealStatus(dateISO, true);
+      }
+    });
+
+    function toggleMealStatus(dateISO, syncToSaved = false) {
+      const meal = draftWeekMeals[dateISO] || state.weeklyPlans[currentWeekStart]?.meals?.[dateISO];
+      if (!meal) return;
+      const newStatus = meal.status === 'consumed' ? 'planned' : 'consumed';
+      meal.status = newStatus;
+      if (draftWeekMeals[dateISO]) draftWeekMeals[dateISO].status = newStatus;
+      if (syncToSaved || state.weeklyPlans[currentWeekStart]?.meals?.[dateISO]) {
+        if (!state.weeklyPlans[currentWeekStart]) {
+          state.weeklyPlans[currentWeekStart] = { week_start: currentWeekStart, created_at: new Date().toISOString(), meals: {} };
+        }
+        state.weeklyPlans[currentWeekStart].meals[dateISO] = { ...meal };
+      }
+
+      if (newStatus === 'consumed') {
+        state.consumptionHistory.push({
+          id: uid('cons'),
+          recipe_id: meal.recipe_id,
+          consumption_date: dateISO
+        });
+        showToast('Almuerzo confirmado como consumido.');
+      } else {
+        const idx = state.consumptionHistory.findIndex(h => h.recipe_id === meal.recipe_id && h.consumption_date === dateISO);
+        if (idx >= 0) state.consumptionHistory.splice(idx, 1);
+        showToast('Almuerzo marcado como pendiente.', 'info');
+      }
+      saveState();
+      renderAll();
+    }
+
+    function openMealPickerModal(dateISO) {
+      const root = document.getElementById('modal-root');
+      root.classList.remove('hidden');
+      root.innerHTML = `
+        <div class="bg-white rounded-2xl max-w-lg w-full max-h-[85vh] flex flex-col shadow-2xl overflow-hidden">
+          <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
+            <h3 class="text-base font-bold text-slate-900">Elegir plato para ${formatDateShort(dateISO)}</h3>
+            <button id="modal-close" class="p-1 rounded-lg hover:bg-slate-100 text-slate-500">✕</button>
+          </div>
+          <div class="p-4 overflow-y-auto space-y-2 flex-1">
+            ${state.recipes.map(r => `
+              <button type="button" data-choose-recipe="${r.id}" class="w-full text-left p-3 rounded-xl border border-slate-200 hover:border-emerald-500 hover:bg-emerald-50/40 transition flex items-center justify-between gap-3">
+                <div>
+                  <div class="text-sm font-bold text-slate-900">${escapeHtml(r.name)}</div>
+                  <div class="text-xs text-slate-500">${escapeHtml(getCategory(r.protein_id).name)} · ${escapeHtml(getCategory(r.carbohydrate_id).name)} · ${escapeHtml(getCategory(r.salad_id).name)}</div>
+                </div>
+                <span class="text-[11px] font-bold px-2 py-0.5 rounded-full ${r.classification === 'Fitness' ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-700'}">${r.classification}</span>
+              </button>
+            `).join('')}
+          </div>
+        </div>
+      `;
+      root.querySelector('#modal-close').onclick = () => root.classList.add('hidden');
+      root.querySelectorAll('[data-choose-recipe]').forEach(btn => {
+        btn.onclick = () => {
+          draftWeekMeals[dateISO] = { recipe_id: btn.dataset.chooseRecipe, status: 'planned' };
+          root.classList.add('hidden');
+          renderPlanner();
+          showToast('Plato actualizado.');
+        };
+      });
+    }
+
+    // =========================================================================
+    // ¿QUÉ TOCA HOY?
+    // =========================================================================
+    function renderToday() {
+      const today = new Date();
+      const todayISO = toDateISO(today);
+      document.getElementById('today-date-label').textContent = today.toLocaleDateString('es-PE', {
+        weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'
+      });
+
+      const weekStart = toDateISO(getMonday(today));
+      const plan = state.weeklyPlans[weekStart];
+      const meal = plan?.meals?.[todayISO];
+      const recipe = meal ? getRecipe(meal.recipe_id) : null;
+      const badge = document.getElementById('today-status-badge');
+      const container = document.getElementById('today-content');
+
+      if (!recipe) {
+        badge.classList.add('hidden');
+        container.innerHTML = `
+          <div class="text-center py-10 bg-slate-50 rounded-xl border border-dashed border-slate-200">
+            <p class="text-sm font-bold text-slate-800">No hay un almuerzo planificado para hoy.</p>
+            <p class="text-xs text-slate-500 mt-1 mb-4">Organiza y guarda tu semana para ver aquí qué te toca almorzar.</p>
+            <button data-goto="${state.recipes.length ? 'planner' : 'add'}" class="px-4 py-2 rounded-xl text-sm font-semibold bg-emerald-600 text-white hover:bg-emerald-700 transition">
+              ${state.recipes.length ? 'Ir al planificador' : '+ Crear nueva receta'}
+            </button>
+          </div>
+        `;
+        return;
+      }
+
+      const isConsumed = meal.status === 'consumed';
+      badge.className = `px-3 py-1 rounded-full text-xs font-bold ${isConsumed ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}`;
+      badge.textContent = isConsumed ? 'Consumido' : 'Pendiente';
+
+      container.innerHTML = `
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6 items-center">
+          <div class="rounded-2xl overflow-hidden border border-slate-200">${recipeImageHtml(recipe, 'h-64')}</div>
+          <div class="space-y-4">
+            <div>
+              <span class="text-xs font-bold px-2.5 py-1 rounded-full ${recipe.classification === 'Fitness' ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-200 text-slate-800'}">${recipe.classification}</span>
+              <h3 class="text-2xl font-extrabold text-slate-900 mt-2">${escapeHtml(recipe.name)}</h3>
+              ${recipe.description ? `<p class="text-sm text-slate-600 mt-1">${escapeHtml(recipe.description)}</p>` : ''}
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <span class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-orange-50 text-orange-800 border border-orange-200">Proteína: ${escapeHtml(getCategory(recipe.protein_id).name)}</span>
+              <span class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-yellow-50 text-yellow-800 border border-yellow-200">Carbohidrato: ${escapeHtml(getCategory(recipe.carbohydrate_id).name)}</span>
+              <span class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200">Ensalada: ${escapeHtml(getCategory(recipe.salad_id).name)}</span>
+            </div>
+            <div class="flex flex-wrap gap-3 pt-2">
+              <button id="btn-today-toggle" class="px-5 py-2.5 rounded-xl text-sm font-bold transition ${isConsumed ? 'bg-slate-100 text-slate-700 hover:bg-slate-200' : 'bg-emerald-600 text-white hover:bg-emerald-700'}">
+                ${isConsumed ? 'Marcar como pendiente' : 'Confirmar como consumido'}
+              </button>
+              ${recipe.source_url ? `<a href="${escapeHtml(recipe.source_url)}" target="_blank" rel="noopener noreferrer" class="px-4 py-2.5 rounded-xl text-sm font-semibold border border-slate-300 text-slate-700 hover:bg-slate-50 transition inline-flex items-center gap-1.5"><i data-lucide="external-link" class="w-4 h-4"></i> Ver receta original</a>` : ''}
+            </div>
+          </div>
+        </div>
+      `;
+
+      document.getElementById('btn-today-toggle').onclick = () => {
+        currentWeekStart = weekStart;
+        toggleMealStatus(todayISO, true);
+      };
+    }
+
+    // =========================================================================
+    // RECETARIO
+    // =========================================================================
+    function populateCategorySelect(el, type, placeholder) {
+      const current = el.value;
+      const items = state.categories.filter(c => c.type === type);
+      el.innerHTML = (placeholder ? `<option value="">${placeholder}</option>` : '') +
+        items.map(c => `<option value="${c.id}">${escapeHtml(c.name)}</option>`).join('');
+      if (current && items.some(c => c.id === current)) el.value = current;
+    }
+
+    function renderRecipes() {
+      populateCategorySelect(document.getElementById('filter-protein'), 'protein', 'Todas las proteínas');
+      populateCategorySelect(document.getElementById('filter-carb'), 'carb', 'Todos los carbos');
+      populateCategorySelect(document.getElementById('filter-salad'), 'salad', 'Todas las ensaladas');
+
+      const container = document.getElementById('recipes-container');
+      if (state.recipes.length === 0) {
+        container.innerHTML = emptyLibraryHtml();
+        return;
+      }
+
+      const q = document.getElementById('filter-search').value.trim().toLowerCase();
+      const cls = document.getElementById('filter-class').value;
+      const pId = document.getElementById('filter-protein').value;
+      const cId = document.getElementById('filter-carb').value;
+      const sId = document.getElementById('filter-salad').value;
+
+      const filtered = state.recipes.filter(r => {
+        if (q && !r.name.toLowerCase().includes(q)) return false;
+        if (cls && r.classification !== cls) return false;
+        if (pId && r.protein_id !== pId) return false;
+        if (cId && r.carbohydrate_id !== cId) return false;
+        if (sId && r.salad_id !== sId) return false;
+        return true;
+      });
+
+      if (filtered.length === 0) {
+        container.innerHTML = `<div class="text-center py-8 text-sm text-slate-500">No se encontraron recetas con esos filtros.</div>`;
+        return;
+      }
+
+      container.innerHTML = `
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          ${filtered.map(r => `
+            <article class="rounded-2xl border border-slate-200 overflow-hidden bg-white flex flex-col shadow-xs hover:shadow-md transition">
+              ${recipeImageHtml(r, 'h-40')}
+              <div class="p-4 flex-1 flex flex-col">
+                <div class="flex items-start justify-between gap-2">
+                  <h3 class="text-sm font-bold text-slate-900 leading-snug">${escapeHtml(r.name)}</h3>
+                  <span class="text-[10px] font-bold px-2 py-0.5 rounded-full whitespace-nowrap ${r.classification === 'Fitness' ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-700'}">${r.classification}</span>
+                </div>
+                <div class="flex flex-wrap gap-1.5 mt-2.5 text-[11px] font-medium">
+                  <span class="bg-orange-50 text-orange-800 px-2 py-0.5 rounded-lg">${escapeHtml(getCategory(r.protein_id).name)}</span>
+                  <span class="bg-yellow-50 text-yellow-800 px-2 py-0.5 rounded-lg">${escapeHtml(getCategory(r.carbohydrate_id).name)}</span>
+                  <span class="bg-emerald-50 text-emerald-800 px-2 py-0.5 rounded-lg">${escapeHtml(getCategory(r.salad_id).name)}</span>
+                </div>
+                ${r.description ? `<p class="text-xs text-slate-500 mt-2 line-clamp-2">${escapeHtml(r.description)}</p>` : ''}
+                <div class="flex items-center justify-between gap-2 pt-3 mt-auto border-t border-slate-100">
+                  <div class="flex items-center gap-1.5">
+                    ${r.source_url ? `<a href="${escapeHtml(r.source_url)}" target="_blank" rel="noopener noreferrer" class="text-xs font-semibold text-emerald-700 hover:underline inline-flex items-center gap-1"><i data-lucide="external-link" class="w-3.5 h-3.5"></i>Enlace</a>` : '<span class="text-[11px] text-slate-400">Sin enlace</span>'}
+                  </div>
+                  <div class="flex items-center gap-1">
+                    <button type="button" data-edit-recipe="${r.id}" class="p-1.5 rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-900" title="Editar">
+                      <i data-lucide="pencil" class="w-4 h-4"></i>
+                    </button>
+                    <button type="button" data-delete-recipe="${r.id}" class="p-1.5 rounded-lg text-slate-500 hover:bg-red-50 hover:text-red-600" title="Eliminar">
+                      <i data-lucide="trash-2" class="w-4 h-4"></i>
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </article>
+          `).join('')}
+        </div>
+      `;
+    }
+
+    ['filter-search', 'filter-class', 'filter-protein', 'filter-carb', 'filter-salad'].forEach(id => {
+      document.getElementById(id).addEventListener('input', () => { renderRecipes(); lucide.createIcons(); });
+    });
+
+    document.getElementById('recipes-container').addEventListener('click', (e) => {
+      const editBtn = e.target.closest('[data-edit-recipe]');
+      if (editBtn) {
+        startEditRecipe(editBtn.dataset.editRecipe);
+        return;
+      }
+      const delBtn = e.target.closest('[data-delete-recipe]');
+      if (delBtn) {
+        confirmDeleteRecipe(delBtn.dataset.deleteRecipe);
+      }
+    });
+
+    function confirmDeleteRecipe(id) {
+      const recipe = getRecipe(id);
+      if (!recipe) return;
+      const root = document.getElementById('modal-root');
+      root.classList.remove('hidden');
+      root.innerHTML = `
+        <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-2xl space-y-4">
+          <h3 class="text-base font-bold text-slate-900">¿Eliminar receta?</h3>
+          <p class="text-sm text-slate-600">Se eliminará <strong>${escapeHtml(recipe.name)}</strong> de tu recetario y de las planificaciones donde esté asignada.</p>
+          <div class="flex justify-end gap-2 pt-2">
+            <button id="del-cancel" class="px-4 py-2 rounded-xl text-sm font-medium border border-slate-200 text-slate-700 hover:bg-slate-50">Cancelar</button>
+            <button id="del-confirm" class="px-4 py-2 rounded-xl text-sm font-bold bg-red-600 text-white hover:bg-red-700">Eliminar</button>
+          </div>
+        </div>
+      `;
+      root.querySelector('#del-cancel').onclick = () => root.classList.add('hidden');
+      root.querySelector('#del-confirm').onclick = () => {
+        state.recipes = state.recipes.filter(r => r.id !== id);
+        Object.values(state.weeklyPlans).forEach(plan => {
+          Object.keys(plan.meals || {}).forEach(d => {
+            if (plan.meals[d].recipe_id === id) delete plan.meals[d];
+          });
+        });
+        Object.keys(draftWeekMeals).forEach(d => {
+          if (draftWeekMeals[d].recipe_id === id) delete draftWeekMeals[d];
+        });
+        state.consumptionHistory = state.consumptionHistory.filter(h => h.recipe_id !== id);
+        saveState();
+        root.classList.add('hidden');
+        showToast('Receta eliminada.', 'info');
+        renderAll();
+      };
+    }
+
+    // =========================================================================
+    // ADD / EDIT RECIPE + DYNAMIC CATEGORIES
+    // =========================================================================
+    function renderFormCategories() {
+      populateCategorySelect(document.getElementById('recipe-protein'), 'protein');
+      populateCategorySelect(document.getElementById('recipe-carb'), 'carb');
+      populateCategorySelect(document.getElementById('recipe-salad'), 'salad');
+    }
+
+    function startEditRecipe(id) {
+      const r = getRecipe(id);
+      if (!r) return;
+      renderFormCategories();
+      document.getElementById('form-title').textContent = 'Editar receta';
+      document.getElementById('recipe-id').value = r.id;
+      document.getElementById('recipe-name').value = r.name;
+      document.getElementById('recipe-image').value = r.image_url || '';
+      document.getElementById('recipe-source').value = r.source_url || '';
+      document.getElementById('recipe-desc').value = r.description || '';
+      document.querySelector(`input[name="classification"][value="${r.classification}"]`).checked = true;
+      document.getElementById('recipe-protein').value = r.protein_id;
+      document.getElementById('recipe-carb').value = r.carbohydrate_id;
+      document.getElementById('recipe-salad').value = r.salad_id;
+      document.getElementById('btn-cancel-edit').classList.remove('hidden');
+      switchTab('add');
+    }
+
+    function resetForm() {
+      document.getElementById('recipe-form').reset();
+      document.getElementById('recipe-id').value = '';
+      document.getElementById('form-title').textContent = 'Añadir receta';
+      document.getElementById('btn-cancel-edit').classList.add('hidden');
+    }
+
+    document.getElementById('btn-cancel-edit').addEventListener('click', () => {
+      resetForm();
+      switchTab('recipes');
+    });
+
+    document.querySelectorAll('[data-add-cat]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const type = btn.dataset.addCat;
+        const input = document.getElementById(`new-cat-${type}`);
+        const name = input.value.trim().replace(/\s+/g, ' ');
+        if (!name) return;
+        const slug = normalizeSlug(name);
+        const existing = state.categories.find(c => c.type === type && c.slug === slug);
+        if (existing) {
+          showToast(`La categoría "${existing.name}" ya existe.`, 'info');
+          document.getElementById(`recipe-${type === 'carb' ? 'carb' : type}`).value = existing.id;
+          input.value = '';
+          return;
+        }
+        const newCat = { id: uid(`cat-${type}`), name, type, slug };
+        state.categories.push(newCat);
+        saveState();
+        renderFormCategories();
+        document.getElementById(`recipe-${type === 'carb' ? 'carb' : type}`).value = newCat.id;
+        input.value = '';
+        showToast(`Categoría "${name}" creada.`);
+      });
+    });
+
+    document.getElementById('recipe-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const id = document.getElementById('recipe-id').value;
+      const name = document.getElementById('recipe-name').value.trim();
+      if (!name) return;
+
+      const payload = {
+        id: id || uid('rec'),
+        name,
+        image_url: document.getElementById('recipe-image').value.trim(),
+        source_url: document.getElementById('recipe-source').value.trim(),
+        classification: document.querySelector('input[name="classification"]:checked').value,
+        protein_id: document.getElementById('recipe-protein').value,
+        carbohydrate_id: document.getElementById('recipe-carb').value,
+        salad_id: document.getElementById('recipe-salad').value,
+        description: document.getElementById('recipe-desc').value.trim(),
+        created_at: id ? (getRecipe(id)?.created_at || new Date().toISOString()) : new Date().toISOString()
+      };
+
+      if (id) {
+        const idx = state.recipes.findIndex(r => r.id === id);
+        if (idx >= 0) state.recipes[idx] = payload;
+        showToast('Receta actualizada.');
+      } else {
+        state.recipes.push(payload);
+        showToast('Receta guardada en tu recetario.');
+      }
+
+      saveState();
+      resetForm();
+      switchTab('recipes');
+    });
+
+    // =========================================================================
+    // HISTORY
+    // =========================================================================
+    function renderHistory() {
+      const plansList = Object.values(state.weeklyPlans).sort((a, b) => b.week_start.localeCompare(a.week_start));
+      const totalConsumed = state.consumptionHistory.length;
+      document.getElementById('history-stats').innerHTML = `
+        <div class="p-4 rounded-xl bg-slate-50 border border-slate-200">
+          <div class="text-xs text-slate-500 font-medium">Recetas registradas</div>
+          <div class="text-2xl font-extrabold text-slate-900 mt-0.5">${state.recipes.length}</div>
+        </div>
+        <div class="p-4 rounded-xl bg-emerald-50 border border-emerald-200">
+          <div class="text-xs text-emerald-700 font-medium">Almuerzos consumidos</div>
+          <div class="text-2xl font-extrabold text-emerald-900 mt-0.5">${totalConsumed}</div>
+        </div>
+        <div class="p-4 rounded-xl bg-slate-50 border border-slate-200">
+          <div class="text-xs text-slate-500 font-medium">Semanas guardadas</div>
+          <div class="text-2xl font-extrabold text-slate-900 mt-0.5">${plansList.length}</div>
+        </div>
+      `;
+
+      const counts = getRecentRecipeCounts();
+      const freqRows = Object.entries(counts)
+        .map(([rid, count]) => ({ recipe: getRecipe(rid), count }))
+        .filter(x => x.recipe)
+        .sort((a, b) => b.count - a.count);
+
+      document.getElementById('history-frequency').innerHTML = freqRows.length
+        ? `<div class="space-y-2">${freqRows.map(({ recipe, count }) => `
+            <div class="flex items-center justify-between px-3 py-2 rounded-xl border border-slate-200 bg-white">
+              <span class="text-sm font-semibold text-slate-800">${escapeHtml(recipe.name)}</span>
+              <span class="text-xs font-bold bg-emerald-100 text-emerald-800 px-2.5 py-0.5 rounded-full">${count} ${count === 1 ? 'vez' : 'veces'}</span>
+            </div>
+          `).join('')}</div>`
+        : `<p class="text-xs text-slate-400">Aún no hay almuerzos confirmados como consumidos.</p>`;
+
+      document.getElementById('history-plans').innerHTML = plansList.length
+        ? plansList.map(plan => {
+            const endISO = addDays(plan.week_start, 6);
+            const entries = Object.entries(plan.meals || {}).sort(([a], [b]) => a.localeCompare(b));
+            return `
+              <div class="rounded-xl border border-slate-200 p-4 bg-white">
+                <div class="flex items-center justify-between mb-2">
+                  <div class="text-sm font-bold text-slate-900">Semana ${formatDateShort(plan.week_start)} — ${formatDateShort(endISO)}</div>
+                  <button type="button" data-open-week="${plan.week_start}" class="text-xs font-semibold text-emerald-700 hover:underline">Abrir en planificador</button>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
+                  ${entries.map(([d, m]) => {
+                    const r = getRecipe(m.recipe_id);
+                    return `<div class="text-xs p-2 rounded-lg bg-slate-50 border border-slate-100">
+                      <span class="font-semibold text-slate-700">${formatDateShort(d)}:</span> ${r ? escapeHtml(r.name) : '—'}
+                      <span class="block text-[10px] ${m.status === 'consumed' ? 'text-emerald-700 font-semibold' : 'text-slate-400'}">${m.status === 'consumed' ? 'Consumido' : 'Planificado'}</span>
+                    </div>`;
+                  }).join('')}
+                </div>
+              </div>
+            `;
+          }).join('')
+        : `<p class="text-xs text-slate-400">Todavía no has guardado ninguna planificación semanal.</p>`;
+    }
+
+    document.getElementById('history-plans').addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-open-week]');
+      if (btn) {
+        currentWeekStart = btn.dataset.openWeek;
+        loadWeekDraft();
+        switchTab('planner');
+      }
+    });
+
+    // =========================================================================
+    // RENDER ALL
+    // =========================================================================
+    function renderAll() {
+      document.getElementById('nav-recipe-count').textContent = state.recipes.length;
+      renderFormCategories();
+      renderQuiz();
+      renderPlanner();
+      renderToday();
+      renderRecipes();
+      renderHistory();
+      if (window.lucide) lucide.createIcons();
+    }
+
+    renderAll();
+  </script>
+</body>
+</html>
