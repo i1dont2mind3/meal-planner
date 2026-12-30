@@ -10,23 +10,31 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <style>
-    * { font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif; }
-    body { background-color: #f8fafc; color: #0f172a; }
-    .tab-btn.active { background-color: #0f172a; color: #ffffff; }
-    .chip-selected { background-color: #10b981; color: #ffffff; border-color: #10b981; }
+    * { font-family: 'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif; }
+    h1, h2 { font-family: 'Fredoka', 'Plus Jakarta Sans', sans-serif; letter-spacing: -0.01em; }
+    .shadow-sm { box-shadow: 0 6px 20px -6px rgba(234, 88, 12, 0.14), 0 2px 6px -2px rgba(245, 158, 11, 0.08) !important; }
+    .card-lift { transition: transform 0.2s ease, box-shadow 0.2s ease; }
+    .card-lift:hover { transform: translateY(-3px); box-shadow: 0 12px 26px -8px rgba(234, 88, 12, 0.22); }
+    button { transition: transform 0.12s ease, background-color 0.2s ease, box-shadow 0.2s ease; }
+    button:active { transform: scale(0.97); }
+    body { background: linear-gradient(180deg, #ffedd5 0%, #fed7aa 100%); background-attachment: fixed; color: #0f172a; }
+    .tab-btn.active { background-color: #ea580c; color: #ffffff; }
+    .chip-selected { background-color: #f97316; color: #ffffff; border-color: #f97316; }
     .toast-enter { animation: slideUp 0.25s ease-out; }
     @keyframes slideUp {
       from { transform: translateY(16px); opacity: 0; }
       to { transform: translateY(0); opacity: 1; }
     }
   </style>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1/dist/umd/supabase.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
 </head>
 <body class="min-h-screen flex flex-col">
   <!-- Header -->
-  <header class="bg-white border-b border-slate-200 sticky top-0 z-30">
+  <header class="bg-white border-b border-amber-200 sticky top-0 z-30">
     <div class="max-w-6xl mx-auto px-4 py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
       <div class="flex items-center gap-2.5">
-        <div class="w-9 h-9 rounded-xl bg-emerald-600 text-white flex items-center justify-center shadow-sm">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-amber-400 to-orange-600 text-white flex items-center justify-center shadow-md shadow-orange-300/60">
           <i data-lucide="utensils" class="w-5 h-5"></i>
         </div>
         <div>
@@ -68,7 +76,7 @@
       <!-- Top Grid: Plate visual + Smart Quiz -->
       <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
         <!-- Plate Visual 50/30/20 -->
-        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm flex flex-col justify-between">
+        <div class="bg-white rounded-2xl border border-amber-200/80 p-5 shadow-sm flex flex-col justify-between">
           <div>
             <h2 class="text-sm font-bold text-slate-900">Referencia visual del plato</h2>
             <p class="text-xs text-slate-500 mt-0.5">Guía orientativa (no es una regla ni calcula porciones).</p>
@@ -103,18 +111,18 @@
         </div>
 
         <!-- Smart Quiz (4 stages) -->
-        <div class="lg:col-span-2 bg-white rounded-2xl border border-slate-200 p-5 shadow-sm flex flex-col">
+        <div class="lg:col-span-2 bg-white rounded-2xl border border-amber-200/80 p-5 shadow-sm flex flex-col">
           <div class="flex items-center justify-between gap-2 mb-3">
             <div>
               <h2 class="text-base font-bold text-slate-900">Cuestionario inteligente</h2>
               <p class="text-xs text-slate-500">Elige tus preferencias para encontrar recetas y proponer tu semana.</p>
             </div>
-            <span id="quiz-step-badge" class="text-xs font-semibold bg-emerald-50 text-emerald-700 px-2.5 py-1 rounded-full whitespace-nowrap">Etapa 1 de 4</span>
+            <span id="quiz-step-badge" class="text-xs font-semibold bg-amber-100 text-amber-800 px-2.5 py-1 rounded-full whitespace-nowrap">Etapa 1 de 4</span>
           </div>
 
           <!-- Progress bar -->
           <div class="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden mb-5">
-            <div id="quiz-progress" class="h-full bg-emerald-500 transition-all duration-300" style="width: 25%"></div>
+            <div id="quiz-progress" class="h-full bg-gradient-to-r from-amber-400 to-orange-500 transition-all duration-300" style="width: 25%"></div>
           </div>
 
           <!-- Quiz step content -->
@@ -138,13 +146,13 @@
       </div>
 
       <!-- Recommendation Results -->
-      <div id="quiz-results-panel" class="hidden bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-4">
+      <div id="quiz-results-panel" class="hidden bg-white rounded-2xl border border-amber-200/80 p-5 shadow-sm space-y-4">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h3 class="text-base font-bold text-slate-900">Resultados recomendados</h3>
             <p class="text-xs text-slate-500">Organizados por coincidencia completa y parcial según tus respuestas.</p>
           </div>
-          <button id="btn-apply-quiz-to-week" class="px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold bg-emerald-600 text-white hover:bg-emerald-700 transition flex items-center gap-1.5">
+          <button id="btn-apply-quiz-to-week" class="px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold bg-gradient-to-r from-amber-500 to-orange-600 text-white hover:from-amber-600 hover:to-orange-700 shadow-sm shadow-orange-300/50 transition flex items-center gap-1.5">
             <i data-lucide="sparkles" class="w-4 h-4"></i>
             Generar propuesta semanal con estas preferencias
           </button>
@@ -153,7 +161,7 @@
       </div>
 
       <!-- Weekly Planner -->
-      <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+      <div class="bg-white rounded-2xl border border-amber-200/80 p-5 shadow-sm">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
           <div>
             <h2 class="text-lg font-extrabold text-slate-900">Planificar mi semana</h2>
@@ -166,7 +174,7 @@
             <button id="btn-week-next" class="p-2 rounded-lg border border-slate-200 hover:bg-slate-50" title="Semana siguiente">
               <i data-lucide="chevron-right" class="w-4 h-4"></i>
             </button>
-            <button id="btn-generate-week" class="px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold bg-emerald-600 text-white hover:bg-emerald-700 transition flex items-center gap-1.5">
+            <button id="btn-generate-week" class="px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold bg-gradient-to-r from-amber-500 to-orange-600 text-white hover:from-amber-600 hover:to-orange-700 shadow-sm shadow-orange-300/50 transition flex items-center gap-1.5">
               <i data-lucide="wand-2" class="w-4 h-4"></i>
               Generar propuesta
             </button>
@@ -186,7 +194,7 @@
 
     <!-- SECTION B: ¿QUÉ TOCA HOY? -->
     <section id="view-today" class="hidden space-y-5">
-      <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
+      <div class="bg-white rounded-2xl border border-amber-200/80 p-6 shadow-sm">
         <div class="flex items-center justify-between flex-wrap gap-2 mb-5">
           <div>
             <h2 class="text-xl font-extrabold text-slate-900">¿Qué toca hoy?</h2>
@@ -200,13 +208,13 @@
 
     <!-- SECTION C: RECETARIO -->
     <section id="view-recipes" class="hidden space-y-5">
-      <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+      <div class="bg-white rounded-2xl border border-amber-200/80 p-5 shadow-sm">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
           <div>
             <h2 class="text-xl font-extrabold text-slate-900">Recetario</h2>
             <p class="text-xs text-slate-500">Busca, filtra, edita o abre el enlace original de tus platos.</p>
           </div>
-          <button data-goto="add" class="px-4 py-2 rounded-xl text-sm font-semibold bg-emerald-600 text-white hover:bg-emerald-700 transition flex items-center gap-1.5 self-start sm:self-auto">
+          <button data-goto="add" class="px-4 py-2 rounded-xl text-sm font-semibold bg-gradient-to-r from-amber-500 to-orange-600 text-white hover:from-amber-600 hover:to-orange-700 shadow-sm shadow-orange-300/50 transition flex items-center gap-1.5 self-start sm:self-auto">
             <i data-lucide="plus" class="w-4 h-4"></i>
             Crear nueva receta
           </button>
@@ -214,15 +222,15 @@
 
         <!-- Filters -->
         <div id="recipe-filters" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 mb-5">
-          <input id="filter-search" type="text" placeholder="Buscar por nombre..." class="px-3.5 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
-          <select id="filter-class" class="px-3 py-2 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
+          <input id="filter-search" type="text" placeholder="Buscar por nombre..." class="px-3.5 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400" />
+          <select id="filter-class" class="px-3 py-2 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-orange-400">
             <option value="">Todas las clasificaciones</option>
             <option value="Fitness">Fitness</option>
             <option value="Normal">Normal</option>
           </select>
-          <select id="filter-protein" class="px-3 py-2 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500"></select>
-          <select id="filter-carb" class="px-3 py-2 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500"></select>
-          <select id="filter-salad" class="px-3 py-2 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500"></select>
+          <select id="filter-protein" class="px-3 py-2 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-orange-400"></select>
+          <select id="filter-carb" class="px-3 py-2 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-orange-400"></select>
+          <select id="filter-salad" class="px-3 py-2 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-orange-400"></select>
         </div>
 
         <div id="recipes-container"></div>
@@ -231,7 +239,7 @@
 
     <!-- SECTION D: AÑADIR / EDITAR RECETA -->
     <section id="view-add" class="hidden">
-      <div class="max-w-2xl mx-auto bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
+      <div class="max-w-2xl mx-auto bg-white rounded-2xl border border-amber-200/80 p-6 shadow-sm">
         <div class="mb-5">
           <h2 id="form-title" class="text-xl font-extrabold text-slate-900">Añadir receta</h2>
           <p class="text-xs text-slate-500 mt-0.5">Solo se guarda la información clave del plato (sin ingredientes, cantidades ni tiempos).</p>
@@ -242,17 +250,17 @@
 
           <div>
             <label for="recipe-name" class="block text-xs font-semibold text-slate-700 mb-1">Nombre del plato *</label>
-            <input id="recipe-name" type="text" required placeholder="Ej. Pollo a la plancha con quinua" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+            <input id="recipe-name" type="text" required placeholder="Ej. Pollo a la plancha con quinua" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400" />
           </div>
 
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label for="recipe-image" class="block text-xs font-semibold text-slate-700 mb-1">URL de fotografía (opcional)</label>
-              <input id="recipe-image" type="url" placeholder="https://..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+              <input id="recipe-image" type="url" placeholder="https://..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400" />
             </div>
             <div>
               <label for="recipe-source" class="block text-xs font-semibold text-slate-700 mb-1">Enlace original (TikTok, YouTube, web)</label>
-              <input id="recipe-source" type="url" placeholder="https://..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+              <input id="recipe-source" type="url" placeholder="https://..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400" />
             </div>
           </div>
 
@@ -261,7 +269,7 @@
             <div class="flex gap-3">
               <label class="flex-1 cursor-pointer">
                 <input type="radio" name="classification" value="Fitness" class="sr-only peer" checked />
-                <div class="text-center py-2.5 rounded-xl border border-slate-200 text-sm font-semibold peer-checked:bg-emerald-600 peer-checked:text-white peer-checked:border-emerald-600 transition">
+                <div class="text-center py-2.5 rounded-xl border border-slate-200 text-sm font-semibold peer-checked:bg-orange-500 peer-checked:text-white peer-checked:border-orange-500 transition">
                   Fitness
                 </div>
               </label>
@@ -302,21 +310,21 @@
               <select id="recipe-salad" required class="w-full px-2.5 py-2 rounded-lg border border-slate-200 text-sm bg-white mb-2"></select>
               <div class="flex gap-1">
                 <input id="new-cat-salad" type="text" placeholder="Nueva..." class="flex-1 min-w-0 px-2 py-1.5 rounded-lg border border-slate-200 text-xs bg-white" />
-                <button type="button" data-add-cat="salad" class="px-2.5 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-bold hover:bg-emerald-700 transition">+</button>
+                <button type="button" data-add-cat="salad" class="px-2.5 py-1.5 rounded-lg bg-orange-500 text-white text-xs font-bold hover:bg-orange-600 transition">+</button>
               </div>
             </div>
           </div>
 
           <div>
             <label for="recipe-desc" class="block text-xs font-semibold text-slate-700 mb-1">Descripción breve (opcional)</label>
-            <textarea id="recipe-desc" rows="2" placeholder="Nota corta sobre el plato..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"></textarea>
+            <textarea id="recipe-desc" rows="2" placeholder="Nota corta sobre el plato..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400"></textarea>
           </div>
 
           <div class="flex items-center justify-end gap-2 pt-2">
             <button type="button" id="btn-cancel-edit" class="hidden px-4 py-2.5 rounded-xl text-sm font-medium border border-slate-200 text-slate-600 hover:bg-slate-50">
               Cancelar edición
             </button>
-            <button type="submit" class="px-5 py-2.5 rounded-xl text-sm font-bold bg-emerald-600 text-white hover:bg-emerald-700 transition">
+            <button type="submit" class="px-5 py-2.5 rounded-xl text-sm font-bold bg-gradient-to-r from-amber-500 to-orange-600 text-white hover:from-amber-600 hover:to-orange-700 shadow-sm shadow-orange-300/50 transition">
               Guardar receta
             </button>
           </div>
@@ -326,7 +334,7 @@
 
     <!-- SECTION E: HISTORIAL -->
     <section id="view-history" class="hidden space-y-5">
-      <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-6">
+      <div class="bg-white rounded-2xl border border-amber-200/80 p-5 shadow-sm space-y-6">
         <div>
           <h2 class="text-xl font-extrabold text-slate-900">Historial y frecuencia</h2>
           <p class="text-xs text-slate-500">Consulta planificaciones anteriores, almuerzos consumidos y repeticiones.</p>
@@ -354,7 +362,7 @@
   <div id="toast-root" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2"></div>
 
   <footer class="bg-white border-t border-slate-200 py-3 px-4 text-center text-xs text-slate-400">
-    Meal Planner · Tus datos se guardan automáticamente en este navegador.
+    Meal Planner · <span id="sync-status" class="font-medium text-emerald-600">Conectando a Supabase...</span>
   </footer>
 
   <script>
@@ -447,6 +455,94 @@
     }
 
     let state = loadState();
+
+    // Supabase cloud sync (with automatic localStorage fallback)
+    const SUPABASE_URL = 'https://cojlvasgfsgsbkhwzesj.supabase.co';
+    const SUPABASE_KEY = 'sb_publishable_nubDGQGz34RQ0kyn_o1eWQ_stzhyqfj';
+    let sb = null;
+    try {
+      if (window.supabase && window.supabase.createClient) {
+        sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+      }
+    } catch (e) {}
+
+    function setSyncStatus(text, isCloud) {
+      const el = document.getElementById('sync-status');
+      if (!el) return;
+      el.textContent = text;
+      el.className = isCloud ? 'font-semibold text-emerald-600' : 'font-medium text-slate-500';
+    }
+
+    async function syncFromSupabase() {
+      if (!sb) {
+        setSyncStatus('Modo local (sin conexión a la nube)', false);
+        return;
+      }
+      try {
+        const [catRes, recRes, planRes, mealsRes, histRes] = await Promise.all([
+          sb.from('categories').select('*').order('name'),
+          sb.from('recipes').select('*').order('created_at', { ascending: false }),
+          sb.from('weekly_plans').select('*').order('week_start', { ascending: false }),
+          sb.from('planned_meals').select('*'),
+          sb.from('consumption_history').select('*').order('consumption_date', { ascending: false })
+        ]);
+        if (catRes.error) throw catRes.error;
+        if (Array.isArray(catRes.data) && catRes.data.length > 0) {
+          state.categories = catRes.data;
+        }
+        if (Array.isArray(recRes.data)) {
+          state.recipes = recRes.data;
+        }
+        if (Array.isArray(planRes.data)) {
+          const map = {};
+          planRes.data.forEach(p => {
+            map[p.week_start] = { id: p.id, week_start: p.week_start, created_at: p.created_at, meals: {} };
+          });
+          if (Array.isArray(mealsRes.data)) {
+            mealsRes.data.forEach(m => {
+              const plan = planRes.data.find(p => p.id === m.plan_id);
+              if (plan && map[plan.week_start]) {
+                map[plan.week_start].meals[m.date] = { recipe_id: m.recipe_id, status: m.status };
+              }
+            });
+          }
+          state.weeklyPlans = map;
+        }
+        if (Array.isArray(histRes.data)) {
+          state.consumptionHistory = histRes.data;
+        }
+        saveState();
+        loadWeekDraft();
+        renderAll();
+        setSyncStatus('☁️ Conectado a Supabase', true);
+      } catch (err) {
+        console.warn('Supabase fallback:', err);
+        setSyncStatus('Modo local (revisa permisos RLS en Supabase)', false);
+      }
+    }
+
+    async function sbUpsertRecipe(recipe) {
+      if (!sb) return;
+      try {
+        await sb.from('recipes').upsert({
+          name: recipe.name,
+          image_url: recipe.image_url || null,
+          source_url: recipe.source_url || null,
+          classification: recipe.classification,
+          protein_id: recipe.protein_id,
+          carbohydrate_id: recipe.carbohydrate_id,
+          salad_id: recipe.salad_id,
+          description: recipe.description || null
+        });
+      } catch (e) {}
+    }
+
+    async function sbInsertCategory(cat) {
+      if (!sb) return;
+      try {
+        await sb.from('categories').insert({ name: cat.name, type: cat.type });
+      } catch (e) {}
+    }
     let currentTab = 'planner';
     let currentWeekStart = toDateISO(getMonday(new Date()));
     let draftWeekMeals = {}; // { [dateISO]: { recipe_id, status } }
@@ -499,7 +595,7 @@
         ? 'bg-red-600 text-white'
         : type === 'info'
           ? 'bg-slate-800 text-white'
-          : 'bg-emerald-600 text-white';
+          : 'bg-orange-500 text-white';
       el.className = `toast-enter px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold shadow-lg ${colors}`;
       el.textContent = msg;
       root.appendChild(el);
@@ -521,12 +617,12 @@
     function emptyLibraryHtml() {
       return `
         <div class="text-center py-12 px-4 rounded-2xl border-2 border-dashed border-slate-200 bg-slate-50/70">
-          <div class="w-12 h-12 rounded-2xl bg-emerald-100 text-emerald-600 flex items-center justify-center mx-auto mb-3">
+          <div class="w-12 h-12 rounded-2xl bg-amber-100 text-orange-600 flex items-center justify-center mx-auto mb-3">
             <i data-lucide="book-open" class="w-6 h-6"></i>
           </div>
           <h3 class="text-base font-bold text-slate-900">Todavía no tienes recetas guardadas.</h3>
           <p class="text-sm text-slate-500 mt-1 mb-5">Añade tu primera receta para comenzar a organizar tus almuerzos.</p>
-          <button data-goto="add" class="px-5 py-2.5 rounded-xl text-sm font-bold bg-emerald-600 text-white hover:bg-emerald-700 transition inline-flex items-center gap-1.5">
+          <button data-goto="add" class="px-5 py-2.5 rounded-xl text-sm font-bold bg-gradient-to-r from-amber-500 to-orange-600 text-white hover:from-amber-600 hover:to-orange-700 shadow-sm shadow-orange-300/50 transition inline-flex items-center gap-1.5">
             + Crear nueva receta
           </button>
         </div>
@@ -683,7 +779,7 @@
           <div class="text-center py-8 bg-slate-50 rounded-xl border border-slate-200">
             <p class="text-sm font-bold text-slate-800">Sin coincidencias</p>
             <p class="text-xs text-slate-500 mt-1 mb-3">Ninguna receta guardada coincide con tus filtros. Modifica tus preferencias o añade una nueva receta.</p>
-            <button data-goto="add" class="px-4 py-2 rounded-lg text-xs font-semibold bg-emerald-600 text-white">+ Añadir nueva receta</button>
+            <button data-goto="add" class="px-4 py-2 rounded-lg text-xs font-semibold bg-orange-500 text-white">+ Añadir nueva receta</button>
           </div>
         `;
         return;
@@ -838,20 +934,20 @@
             const isConsumed = meal?.status === 'consumed';
 
             return `
-              <div class="rounded-xl border ${isToday ? 'border-emerald-500 ring-2 ring-emerald-100' : 'border-slate-200'} bg-white overflow-hidden flex flex-col">
+              <div class="rounded-xl border ${isToday ? 'border-orange-500 ring-2 ring-orange-100' : 'border-slate-200'} bg-white overflow-hidden flex flex-col">
                 <div class="px-2.5 py-2 border-b ${isToday ? 'bg-emerald-50 border-emerald-200' : 'bg-slate-50 border-slate-100'} flex items-center justify-between">
                   <div>
                     <div class="text-xs font-bold ${isToday ? 'text-emerald-800' : 'text-slate-800'}">${dayName}</div>
                     <div class="text-[10px] text-slate-500">${formatDateShort(dateISO)}</div>
                   </div>
-                  ${isConsumed ? '<span class="text-[10px] font-bold bg-emerald-600 text-white px-1.5 py-0.5 rounded-full">✓</span>' : ''}
+                  ${isConsumed ? '<span class="text-[10px] font-bold bg-orange-500 text-white px-1.5 py-0.5 rounded-full">✓</span>' : ''}
                 </div>
 
                 <div class="p-2.5 flex-1 flex flex-col justify-between gap-2">
                   ${recipe ? `
                     <div>
                       <div class="text-xs font-bold text-slate-900 leading-snug line-clamp-2">${escapeHtml(recipe.name)}</div>
-                      <span class="inline-block mt-1 text-[10px] font-semibold px-1.5 py-0.5 rounded ${recipe.classification === 'Fitness' ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-600'}">${recipe.classification}</span>
+                      <span class="inline-block mt-1 text-[10px] font-semibold px-1.5 py-0.5 rounded ${recipe.classification === 'Fitness' ? 'bg-amber-100 text-amber-800' : 'bg-slate-100 text-slate-600'}">${recipe.classification}</span>
                       <div class="text-[10px] text-slate-500 mt-1">${isConsumed ? 'Consumido' : 'Planificado'}</div>
                     </div>
                   ` : `<div class="text-xs text-slate-400 italic py-4 text-center">Sin asignar</div>`}
@@ -861,7 +957,7 @@
                       ${recipe ? 'Cambiar plato' : '+ Elegir plato'}
                     </button>
                     ${recipe ? `
-                      <button type="button" data-toggle-consumed="${dateISO}" class="w-full py-1 rounded-lg text-[10px] font-semibold transition ${isConsumed ? 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}">
+                      <button type="button" data-toggle-consumed="${dateISO}" class="w-full py-1 rounded-lg text-[10px] font-semibold transition ${isConsumed ? 'bg-amber-100 text-amber-800 hover:bg-emerald-100' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}">
                         ${isConsumed ? 'Marcar pendiente' : 'Marcar consumido'}
                       </button>
                     ` : ''}
@@ -952,7 +1048,7 @@
           </div>
           <div class="p-4 overflow-y-auto space-y-2 flex-1">
             ${state.recipes.map(r => `
-              <button type="button" data-choose-recipe="${r.id}" class="w-full text-left p-3 rounded-xl border border-slate-200 hover:border-emerald-500 hover:bg-emerald-50/40 transition flex items-center justify-between gap-3">
+              <button type="button" data-choose-recipe="${r.id}" class="w-full text-left p-3 rounded-xl border border-slate-200 hover:border-orange-500 hover:bg-emerald-50/40 transition flex items-center justify-between gap-3">
                 <div>
                   <div class="text-sm font-bold text-slate-900">${escapeHtml(r.name)}</div>
                   <div class="text-xs text-slate-500">${escapeHtml(getCategory(r.protein_id).name)} · ${escapeHtml(getCategory(r.carbohydrate_id).name)} · ${escapeHtml(getCategory(r.salad_id).name)}</div>
@@ -997,7 +1093,7 @@
           <div class="text-center py-10 bg-slate-50 rounded-xl border border-dashed border-slate-200">
             <p class="text-sm font-bold text-slate-800">No hay un almuerzo planificado para hoy.</p>
             <p class="text-xs text-slate-500 mt-1 mb-4">Organiza y guarda tu semana para ver aquí qué te toca almorzar.</p>
-            <button data-goto="${state.recipes.length ? 'planner' : 'add'}" class="px-4 py-2 rounded-xl text-sm font-semibold bg-emerald-600 text-white hover:bg-emerald-700 transition">
+            <button data-goto="${state.recipes.length ? 'planner' : 'add'}" class="px-4 py-2 rounded-xl text-sm font-semibold bg-gradient-to-r from-amber-500 to-orange-600 text-white hover:from-amber-600 hover:to-orange-700 shadow-sm shadow-orange-300/50 transition">
               ${state.recipes.length ? 'Ir al planificador' : '+ Crear nueva receta'}
             </button>
           </div>
@@ -1024,7 +1120,7 @@
               <span class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200">Ensalada: ${escapeHtml(getCategory(recipe.salad_id).name)}</span>
             </div>
             <div class="flex flex-wrap gap-3 pt-2">
-              <button id="btn-today-toggle" class="px-5 py-2.5 rounded-xl text-sm font-bold transition ${isConsumed ? 'bg-slate-100 text-slate-700 hover:bg-slate-200' : 'bg-emerald-600 text-white hover:bg-emerald-700'}">
+              <button id="btn-today-toggle" class="px-5 py-2.5 rounded-xl text-sm font-bold transition ${isConsumed ? 'bg-slate-100 text-slate-700 hover:bg-slate-200' : 'bg-gradient-to-r from-amber-500 to-orange-600 text-white hover:from-amber-600 hover:to-orange-700 shadow-sm shadow-orange-300/50'}">
                 ${isConsumed ? 'Marcar como pendiente' : 'Confirmar como consumido'}
               </button>
               ${recipe.source_url ? `<a href="${escapeHtml(recipe.source_url)}" target="_blank" rel="noopener noreferrer" class="px-4 py-2.5 rounded-xl text-sm font-semibold border border-slate-300 text-slate-700 hover:bg-slate-50 transition inline-flex items-center gap-1.5"><i data-lucide="external-link" class="w-4 h-4"></i> Ver receta original</a>` : ''}
@@ -1084,7 +1180,7 @@
       container.innerHTML = `
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
           ${filtered.map(r => `
-            <article class="rounded-2xl border border-slate-200 overflow-hidden bg-white flex flex-col shadow-xs hover:shadow-md transition">
+            <article class="card-lift rounded-2xl border border-amber-200/80 overflow-hidden bg-white flex flex-col">
               ${recipeImageHtml(r, 'h-40')}
               <div class="p-4 flex-1 flex flex-col">
                 <div class="flex items-start justify-between gap-2">
@@ -1348,6 +1444,7 @@
     }
 
     renderAll();
+    syncFromSupabase();
   </script>
 </body>
 </html>
